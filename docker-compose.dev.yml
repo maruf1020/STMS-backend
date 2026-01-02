@@ -1,0 +1,43 @@
+version: '3.8'
+
+# Development override - use with: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  # STMS Backend API - Development Mode
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: stms-api-dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-stms}:${POSTGRES_PASSWORD:-stms_password}@postgres:5432/${POSTGRES_DB:-stms_db}?schema=public
+      - JWT_SECRET=dev-secret-key-do-not-use-in-production
+      - JWT_EXPIRES_IN=1h
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - ADMIN_EMAIL=admin@stms.com
+      - ADMIN_PASSWORD=Admin@123
+      - ADMIN_USERNAME=admin
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:4200
+    command: npm run start:dev
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3000/api/v1/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # PostgreSQL - Development Mode
+  postgres:
+    ports:
+      - '5432:5432'
+
+  # pgAdmin - Development Mode
+  pgadmin:
+    ports:
+      - '5050:80'
